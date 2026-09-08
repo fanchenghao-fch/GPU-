@@ -1,5 +1,5 @@
 export default function ResultCard({ result }) {
-  const { cards, servers, cardsPerServer, utilization } = result;
+  const { cards, servers, cardsPerServer } = result;
 
   return (
     <div className="
@@ -14,8 +14,8 @@ export default function ResultCard({ result }) {
         <p className="text-sm text-slate-500 mt-1">张 GPU 卡</p>
       </div>
 
-      <div className="flex justify-between items-center pt-2 border-t border-white/30">
-        <div>
+      <div className="flex justify-around items-center pt-2 border-t border-white/30">
+        <div className="text-center">
           <p className="text-xs text-slate-500 uppercase tracking-wider">服务器</p>
           <p className="text-lg font-semibold tabular-nums text-slate-700">
             {servers} <span className="text-xs font-normal text-slate-400">台</span>
@@ -25,12 +25,6 @@ export default function ResultCard({ result }) {
           <p className="text-xs text-slate-500 uppercase tracking-wider">每台卡数</p>
           <p className="text-lg font-semibold tabular-nums text-slate-700">
             {cardsPerServer}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-xs text-slate-500 uppercase tracking-wider">显存利用率</p>
-          <p className="text-lg font-semibold tabular-nums text-slate-700">
-            {(utilization * 100).toFixed(1)}%
           </p>
         </div>
       </div>
