@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react';
 import { calculate, getSelectOptions } from '@calculator/index.js';
 
-// 精度下拉仅启用以下选项；公式层 BYTES_PER_PARAM 仍保留全部精度定义（FP32/TF32/FP8/INT4 暂不启用）
-const ENABLED_PRECISIONS = ['BF16', 'FP16', 'INT8'];
+// 精度下拉仅启用以下选项；公式层 BYTES_PER_PARAM 仍保留全部精度定义（FP32/TF32/INT4 暂不启用）
+const ENABLED_PRECISIONS = ['BF16', 'FP16', 'FP8', 'INT8'];
 
 export function useCalculator() {
   const options = useMemo(() => {
