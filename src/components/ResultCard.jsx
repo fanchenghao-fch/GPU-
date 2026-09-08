@@ -1,20 +1,13 @@
-// 实测配置 = 不小于理论卡数的最小 2 的指数（1, 2, 4, 8, 16, 32, 64...）
-function roundUpToPowerOfTwo(n) {
-  if (n <= 1) return 1;
-  let p = 1;
-  while (p < n) p *= 2;
-  return p;
-}
-
 export default function ResultCard({ result }) {
   const { cards, servers, cardsPerServer } = result;
-  const actualCards = roundUpToPowerOfTwo(cards);
+  // 推荐配置 = 服务器数 × 每台卡数（向上取整到整台服务器，与服务器售卖一致）
+  const recommendedCards = servers * cardsPerServer;
 
   return (
     <div className="flex gap-4 items-stretch">
-      {/* 左卡片：理论卡数 + 实测配置（纵向排列） */}
+      {/* 左卡片：理论卡数 + 推荐配置（纵向排列） */}
       <div className="
-        flex-[3]
+        flex-[3] flex flex-col justify-center
         bg-white/25 backdrop-blur
         border border-white/30
         rounded-2xl p-5 space-y-4
@@ -26,19 +19,16 @@ export default function ResultCard({ result }) {
           </p>
         </div>
         <div>
-          <p className="text-xs text-slate-500 uppercase tracking-wider">实测配置</p>
+          <p className="text-xs text-slate-500 uppercase tracking-wider">推荐配置</p>
           <p className="text-5xl font-bold text-slate-800 tabular-nums tracking-tight">
-            {actualCards}
+            {recommendedCards}
           </p>
         </div>
-        <p className="text-xs text-slate-400 pt-3 border-t border-white/30">
-          模型实测时，卡数取 2 的指数
-        </p>
       </div>
 
       {/* 右卡片：服务器售卖 */}
       <div className="
-        flex-[2]
+        flex-[2] flex flex-col justify-center
         bg-white/25 backdrop-blur
         border border-white/30
         rounded-2xl p-5 space-y-3
