@@ -400,7 +400,7 @@ describe('calculate — MLA models', () => {
     assert.ok(result.cards >= 30 && result.cards <= 36,
       `expected ~33 cards, got ${result.cards}\n${result.formula}`);
     assert.ok(result.servers >= 2, `expected >= 2 servers, got ${result.servers}`);
-    assert.ok(result.formula.includes('mla'), `formula should mention 'mla'`);
+    assert.equal(result.attnArch, 'mla');
   });
 
   it('DeepSeek-V3.2 + N300 + 轻量推理 + FP16 → ~12 cards', () => {
@@ -420,14 +420,14 @@ describe('calculate — MLA models', () => {
     assert.ok(result.cards >= 34 && result.cards <= 40,
       `expected ~37 cards, got ${result.cards}\n${result.formula}`);
     assert.equal(result.architecture, 'moe');
-    assert.ok(result.formula.includes('mla'), `formula should mention 'mla'`);
+    assert.equal(result.attnArch, 'mla');
   });
 
   it('GLM-5.1 (MLA) + N300 + 标准推理 + FP16 → similar to GLM-5.2', () => {
     const result = calculate('glm-5.1', 'n300', 'sla-1', 'FP16');
     assert.ok(result.cards >= 34 && result.cards <= 40,
       `expected ~37 cards, got ${result.cards}\n${result.formula}`);
-    assert.ok(result.formula.includes('mla'));
+    assert.equal(result.attnArch, 'mla');
   });
 });
 
@@ -440,7 +440,7 @@ describe('calculate — HCA+MLA models', () => {
     // weight=529, kv=0.06, other=52.9 → total≈582, /41.9≈13.9 → ceil=14
     assert.ok(result.cards >= 12 && result.cards <= 16,
       `expected ~14 cards, got ${result.cards}\n${result.formula}`);
-    assert.ok(result.formula.includes('hca_mla'), `formula should mention 'hca_mla'`);
+    assert.equal(result.attnArch, 'hca_mla');
   });
 
   it('DeepSeek V4 Pro + N300 + 标准推理 + FP16 → many cards (large HCA)', () => {
@@ -448,7 +448,7 @@ describe('calculate — HCA+MLA models', () => {
     // weight=685B = 1275.8GB, kv≈0.13, other≈127.6 → total≈1403.5, /41.9≈33.5 → ceil=34
     assert.ok(result.cards >= 30 && result.cards <= 40,
       `expected ~34 cards, got ${result.cards}\n${result.formula}`);
-    assert.ok(result.formula.includes('hca_mla'));
+    assert.equal(result.attnArch, 'hca_mla');
   });
 });
 
@@ -461,7 +461,7 @@ describe('calculate — linear_hybrid models', () => {
     // weight=849, kv=0.31, other=85.0 → total≈934.6, /125.7≈7.43 → ceil=8
     assert.ok(result.cards >= 6 && result.cards <= 10,
       `expected ~8 cards, got ${result.cards}\n${result.formula}`);
-    assert.ok(result.formula.includes('linear_hybrid'), `formula should mention 'linear_hybrid'`);
+    assert.equal(result.attnArch, 'linear_hybrid');
   });
 
   it('Qwen3.6-27B + N300 + 轻量推理 + INT8 → 1 card (dense hybrid)', () => {
@@ -494,7 +494,7 @@ describe('calculate — kda_mla models', () => {
     // weight=5214.7, kv=0.21, other=521.5 → total≈5736.4, /125.7≈45.6 → ceil=46
     assert.ok(result.cards >= 42 && result.cards <= 50,
       `expected ~46 cards, got ${result.cards}\n${result.formula}`);
-    assert.ok(result.formula.includes('kda_mla'), `formula should mention 'kda_mla'`);
+    assert.equal(result.attnArch, 'kda_mla');
   });
 });
 
@@ -746,20 +746,20 @@ describe('calculate with long-context presets', () => {
 
   it('Qwen3.6-27B (linear_hybrid) + C600 + 长上下文 128K → only 16/64 layers produce KV cache', () => {
     const result = calculate('qwen3.6-27b', 'c600', 'sla-5', 'FP16');
-    assert.ok(result.formula.includes('linear_hybrid'));
+    assert.equal(result.attnArch, 'linear_hybrid');
     assert.ok(result.cards >= 1);
   });
 
   it('DeepSeek-V3.2 + C600 + 超长上下文 256K → MLA keeps KV cache manageable', () => {
     const result = calculate('deepseek-v3.2', 'c600', 'sla-5', 'FP16');
     // MLA: KV=61×576×262144×2/(1024^3)≈17.2 GB (vs standard ~990 GB)
-    assert.ok(result.formula.includes('mla'));
+    assert.equal(result.attnArch, 'mla');
   });
 
   it('DeepSeek V4 Flash + C600 + 超长上下文 256K → HCA extreme savings', () => {
     const result = calculate('deepseek-v4-flash', 'c600', 'sla-5', 'FP16');
     // HCA: KV=4176×262144×2/(1024^3)≈2.04 GB
-    assert.ok(result.formula.includes('hca_mla'));
+    assert.equal(result.attnArch, 'hca_mla');
     assert.ok(result.cards >= 4 && result.cards <= 6,
       `expected ~5 cards, got ${result.cards}\n${result.formula}`);
   });
@@ -825,7 +825,7 @@ describe('boundary & regression', () => {
     assert.ok(opts.precisions.length >= 6);
   });
 
-  it('formula string includes architecture type for non-standard models', () => {
+  it('result exposes attention architecture for non-standard models', () => {
     const archTests = [
       { id: 'deepseek-v3.2', arch: 'mla' },
       { id: 'minimax-m1', arch: 'linear_hybrid' },
@@ -835,8 +835,8 @@ describe('boundary & regression', () => {
     ];
     for (const { id, arch } of archTests) {
       const result = calculate(id, 'c600', 'sla-1', 'FP16');
-      assert.ok(result.formula.includes(arch),
-        `${id}: formula should mention '${arch}', got:\n${result.formula}`);
+      assert.equal(result.attnArch, arch,
+        `${id}: attnArch should be '${arch}', got '${result.attnArch}'`);
     }
   });
 

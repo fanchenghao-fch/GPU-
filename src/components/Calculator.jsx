@@ -25,7 +25,7 @@ export default function Calculator() {
       space-y-6
     ">
       <h1 className="text-2xl font-semibold tracking-tight text-slate-800 text-center">
-        GPU 卡数计算器
+        大模型部署卡数计算器
       </h1>
 
       <div className="space-y-4">

@@ -182,7 +182,7 @@ export function calcModelMemory(model, precision, contextLen, batchSize, overhea
     kvCacheGB:  kv,
     otherGB:    o,
     totalGB:    total,
-    breakdown: `[${model.attnArch || 'standard'}] 权重=${weightGB.toFixed(1)}GB + KV Cache=${kvCacheGB.toFixed(1)}GB + 其他=${otherGB.toFixed(1)}GB`,
+    breakdown: `模型权重显存（${weightGB.toFixed(1)}GB）+ KV Cache 显存（${kvCacheGB.toFixed(1)}GB）+ 其他显存（${otherGB.toFixed(1)}GB）`,
   };
 }
 

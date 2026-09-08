@@ -99,6 +99,7 @@ export function calculateFromConfig(model, gpu, preset, precision) {
     presetName: preset.displayName,
     precision: precision.toUpperCase(),
     architecture: model.architecture,
+    attnArch: model.attnArch || 'standard',
 
     // 诊断公式
     formula: [
