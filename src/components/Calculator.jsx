@@ -8,9 +8,10 @@ export default function Calculator() {
   const {
     options,
     modelId, setModelId,
-    gpuId, setGpuId,
+    gpuId, handleGpuChange,
     presetId, setPresetId,
     precision, setPrecision,
+    supportedPrecisions,
     result,
   } = useCalculator();
 
@@ -35,9 +36,9 @@ export default function Calculator() {
           items={options.models}
         />
         <Selector
-          label="GPU"
+          label="SKU"
           value={gpuId}
-          onChange={setGpuId}
+          onChange={handleGpuChange}
           items={options.gpus}
         />
         <Selector
@@ -51,7 +52,7 @@ export default function Calculator() {
           label="精度"
           value={precision}
           onChange={setPrecision}
-          items={options.precisions.map((p) => ({ id: p, displayName: p }))}
+          items={supportedPrecisions.map((p) => ({ id: p, displayName: p }))}
         />
       </div>
 

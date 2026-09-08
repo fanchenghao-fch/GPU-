@@ -821,7 +821,7 @@ describe('boundary & regression', () => {
     assert.ok(Array.isArray(opts.presets));
     assert.ok(Array.isArray(opts.precisions));
     assert.equal(opts.models.length, 29, `expected 29 models, got ${opts.models.length}`);
-    assert.equal(opts.gpus.length, 2, `expected 2 GPUs, got ${opts.gpus.length}`);
+    assert.equal(opts.gpus.length, 4, `expected 4 GPUs, got ${opts.gpus.length}`);
     assert.ok(opts.precisions.length >= 6);
   });
 
