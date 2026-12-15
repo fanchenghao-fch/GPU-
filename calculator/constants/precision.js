@@ -12,6 +12,7 @@ export const BYTES_PER_PARAM = {
   BF16: 2,    // Brain Floating Point 16 — 训练常用（大部分新卡）
   FP16: 2,    // 16位浮点 — 推理常用
   FP8: 1,     // 8位浮点（E4M3/E5M2）— H100/H200/B200 推理
+  FP4: 0.5,   // 4 位浮点权重的标称存储，未计量化缩放和混合精度
   INT8: 1,    // 8位整数量化 — 推理常用
   INT4: 0.5,  // 4位整数量化 — 极端压缩推理
 };
@@ -25,6 +26,7 @@ export const PRECISION_USAGE = {
   BF16: { scenario: 'training', note: '现代大模型训练主流精度，动态范围与 FP32 相同' },
   FP16: { scenario: 'inference', note: '推理最常用精度，显存与计算效率均衡' },
   FP8: { scenario: 'inference', note: 'H100/H200/B200 支持，推理吞吐翻倍，需硬件支持' },
+  FP4: { scenario: 'inference', note: '4 位浮点权重估算，KV Cache 精度单独计算' },
   INT8: { scenario: 'inference', note: 'INT8 量化推理，显存减半，精度略有损失' },
   INT4: { scenario: 'inference', note: 'INT4 量化推理，显存为 FP16 的 1/4，精度损失较明显' },
 };

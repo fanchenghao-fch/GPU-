@@ -17,9 +17,9 @@ React 18 · Vite 5 · Tailwind CSS 3 · Node.js 原生 test runner（ESM）。UI
 ```
 calculator/  计算引擎（纯 JS，零运行时依赖）
   index.js   主入口：calculate() / getSelectOptions()
-  constants/model-data.js   29 款模型（6 种注意力架构）
-  constants/gpu-data.js     2 款 GPU（N300 / C600）
-  constants/precision.js    7 种精度（FP32→INT4）
+  constants/model-data.js   73 款目录条目（68 款可估算，来源随各型号记录）
+  constants/gpu-data.js     4 款 GPU SKU
+  constants/precision.js    8 种精度（含 FP4）
   presets/sla-presets.js    SLA 预设（5 推理 + 2 训练）
 src/         UI 层（React + Tailwind）
   App.jsx    根组件：居中布局 + 备案号页脚
@@ -33,7 +33,7 @@ markdown/    文档
 
 ## 常用命令
 
-- `npm test` —— 跑 103 项自动化测试
+- `npm test` —— 跑计算引擎自动化测试
 - `npm run dev` —— 本地开发服务器
 - `npm run build` —— 构建到 `dist/`
 - `npm run deploy:cos` —— 构建并部署到腾讯云 COS（可选 `--delete` 清理远端旧文件）
@@ -42,7 +42,7 @@ markdown/    文档
 
 1. **UI 中不得出现品牌名「沐曦 / MetaX」**。
 2. `scripts/cos.env` 含真实密钥，已被 `.gitignore` 忽略，**切勿提交或外泄**。
-3. 模型数据改动需同步：`model-data.js` 的模型总数、`index.test.js` 中 `models.length` 断言、`VERSION.md` 的模型库/架构计数。
+3. 模型目录变化需同步模型清单测试和 `markdown/VERSION.md` 的版本记录。
 
 ## 部署
 

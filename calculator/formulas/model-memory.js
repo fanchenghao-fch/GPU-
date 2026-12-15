@@ -87,6 +87,15 @@ export function calcWeightMemory(paramsB, precision) {
  */
 export function calcKVCache(model, contextLen, batchSize, precision) {
   const b = bytesPerParam(precision);
+  if (model.cacheGroups) {
+    const bytesPerRequest = model.cacheGroups.reduce((total, group) => {
+      const retainedTokens = Math.min(contextLen, group.window ?? contextLen);
+      const cacheEntries = Math.ceil(retainedTokens / (group.stride ?? 1));
+      return total + group.layers * cacheEntries * group.elements * (group.bytesPerElement ?? b);
+    }, 0);
+    return bytesPerRequest * batchSize / (1024 ** 3);
+  }
+
   const attnArch = model.attnArch || 'standard';
   let elements;
 
@@ -167,9 +176,15 @@ export function calcOtherMemory(weightMemoryGB, kvCacheGB, overheadRatio = 0.10)
  * @returns {{ weightGB: number, kvCacheGB: number, otherGB: number, totalGB: number }}
  */
 export function calcModelMemory(model, precision, contextLen, batchSize, overheadRatio = 0.10) {
-  const weightGB = calcWeightMemory(model.paramsB, precision);
-  const kvCacheGB = calcKVCache(model, contextLen, batchSize, precision);
-  const otherGB = calcOtherMemory(weightGB, kvCacheGB, overheadRatio);
+  const usesFP4 = precision.toUpperCase() === 'FP4';
+  const checkpointBytes = usesFP4 ? model.fp4WeightBytes : undefined;
+  const weightGB = checkpointBytes == null
+    ? calcWeightMemory(model.paramsB, precision)
+    : checkpointBytes / (1024 ** 3);
+  const kvPrecision = usesFP4 ? model.fp4KVPrecision ?? 'BF16' : precision.toUpperCase();
+  const kvCacheGB = calcKVCache(model, contextLen, batchSize, kvPrecision);
+  const recurrentGB = (model.recurrentStateBytes ?? 0) * batchSize / (1024 ** 3);
+  const otherGB = calcOtherMemory(weightGB, kvCacheGB + recurrentGB, overheadRatio) + recurrentGB;
 
   // 先各自舍入，再求和 — 确保前端展示的明细加得上
   const w = round2(weightGB);
@@ -182,7 +197,9 @@ export function calcModelMemory(model, precision, contextLen, batchSize, overhea
     kvCacheGB:  kv,
     otherGB:    o,
     totalGB:    total,
-    breakdown: `模型权重显存（${weightGB.toFixed(1)}GB）+ KV Cache 显存（${kvCacheGB.toFixed(1)}GB）+ 其他显存（${otherGB.toFixed(1)}GB）`,
+    kvPrecision,
+    weightBasis: usesFP4 ? (checkpointBytes == null ? 'FP4 标称 0.5 字节/参数' : '官方 FP4 混合精度权重文件') : precision.toUpperCase(),
+    breakdown: `模型权重显存（${weightGB.toFixed(2)}GB）+ KV Cache 显存（${kvCacheGB.toFixed(2)}GB）+ 其他显存（${otherGB.toFixed(2)}GB）`,
   };
 }
 

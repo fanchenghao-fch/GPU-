@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 export default function Selector({
   label,
   value,
@@ -7,14 +9,16 @@ export default function Selector({
   displayKey = 'displayName',
   subtitleKey = null,
 }) {
+  const selectId = useId();
   const selected = items.find((i) => i[idKey] === value);
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-xs font-medium uppercase tracking-wider text-slate-500">
+      <label htmlFor={selectId} className="block text-xs font-medium uppercase tracking-wider text-slate-500">
         {label}
       </label>
       <select
+        id={selectId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="

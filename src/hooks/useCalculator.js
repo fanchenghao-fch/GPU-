@@ -4,7 +4,9 @@ import { calculate, getSelectOptions } from '@calculator/index.js';
 export function useCalculator() {
   const options = useMemo(() => getSelectOptions(), []);
 
-  const [modelId, setModelId] = useState(options.models[0]?.id ?? '');
+  const [modelId, setModelId] = useState(() => (
+    options.models.find((model) => !model.unavailableReason)?.id ?? options.models[0]?.id ?? ''
+  ));
   const [gpuId, setGpuId] = useState(options.gpus[0]?.id ?? '');
   const [presetId, setPresetId] = useState(options.presets[0]?.id ?? '');
 
@@ -13,6 +15,11 @@ export function useCalculator() {
     const gpu = options.gpus.find((g) => g.id === gpuId);
     return gpu?.supportedPrecisions ?? [];
   }, [options.gpus, gpuId]);
+
+  const precisionOptions = supportedPrecisions.map((id) => ({ id, displayName: id }));
+  if (gpuId && !supportedPrecisions.includes('FP4')) {
+    precisionOptions.push({ id: 'FP4', displayName: 'FP4（理论估算）' });
+  }
 
   const [precision, setPrecision] = useState(supportedPrecisions[0] ?? '');
 
@@ -38,7 +45,7 @@ export function useCalculator() {
     gpuId, handleGpuChange,
     presetId, setPresetId,
     precision, setPrecision,
-    supportedPrecisions,
+    precisionOptions,
     result,
   };
 }

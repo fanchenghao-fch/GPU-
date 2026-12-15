@@ -11,7 +11,7 @@ export default function Calculator() {
     gpuId, handleGpuChange,
     presetId, setPresetId,
     precision, setPrecision,
-    supportedPrecisions,
+    precisionOptions,
     result,
   } = useCalculator();
 
@@ -33,7 +33,13 @@ export default function Calculator() {
           label="模型"
           value={modelId}
           onChange={setModelId}
-          items={options.models}
+          items={options.models.map((model) => ({
+            ...model,
+            label: model.unavailableReason
+              ? `${model.displayName}（暂无卡数）`
+              : `${model.displayName}（${Number(model.paramsB.toFixed(2))}B）`,
+          }))}
+          displayKey="label"
         />
         <Selector
           label="SKU"
@@ -52,7 +58,7 @@ export default function Calculator() {
           label="精度"
           value={precision}
           onChange={setPrecision}
-          items={supportedPrecisions.map((p) => ({ id: p, displayName: p }))}
+          items={precisionOptions}
         />
       </div>
 
@@ -61,12 +67,17 @@ export default function Calculator() {
           <ResultCard result={result} />
           <MemoryBreakdown memory={result.modelMemoryGB} />
           <FormulaSteps formula={result.formula} />
+          {result.notes.length > 0 && (
+            <ul className="space-y-1 text-xs leading-relaxed text-slate-600">
+              {result.notes.map((note) => <li key={note}>{note}</li>)}
+            </ul>
+          )}
         </>
       )}
 
       {result?.error && (
-        <div className="text-red-500 text-sm text-center">
-          计算错误：{result.error}
+        <div role="status" className="text-slate-700 text-sm text-center">
+          {result.error}
         </div>
       )}
     </div>

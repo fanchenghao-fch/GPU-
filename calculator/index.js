@@ -3,8 +3,7 @@
  *
  * 使用方式：
  *   import { calculate } from './calculator/index.js';
- *   const result = calculate('llama3.1-70b', 'mxn200', 'inference-standard', 'FP16');
- *   // → { cards: 4, servers: 1, modelMemoryGB: ..., gpuUsableGB: ..., ... }
+ *   const result = calculate('llama-3.3-70b-instruct', 'n300', 'sla-1', 'FP16');
  *
  * 核心公式：
  *   卡数 = ceil(模型所需显存 / 单卡可用显存)
@@ -41,11 +40,6 @@ import { calcGPUUsableMemory } from './formulas/gpu-memory.js';
  *   presetName: string,
  *   precision: string,
  * }}
- *
- * 例：
- *   calculate('llama3.1-70b', 'mxn200', 'inference-standard', 'FP16')
- *   // Llama-3.1-70B @ FP16, 标准推理(8K ctx, batch=1), MXN200(64GB, 8卡/台)
- *   // → 需要 4 张卡，1 台服务器
  */
 export function calculate(modelId, gpuId, presetId, precision) {
   // ── 加载配置 ──
@@ -60,6 +54,11 @@ export function calculate(modelId, gpuId, presetId, precision) {
  * 从配置对象计算（供内部测试使用）
  */
 export function calculateFromConfig(model, gpu, preset, precision) {
+  if (model.unavailableReason) throw new Error(model.unavailableReason);
+  if (model.maxContext && preset.contextLen > model.maxContext) {
+    throw new Error(`当前 SLA 需要 ${preset.contextLen.toLocaleString('en-US')} token，超过该模型已核验的 ${model.maxContext.toLocaleString('en-US')} token 上限。`);
+  }
+
   // ── 模型侧：计算所需显存 ──
   const modelMemory = calcModelMemory(
     model,
@@ -80,6 +79,7 @@ export function calculateFromConfig(model, gpu, preset, precision) {
   const cards = Math.ceil(modelMemory.totalGB / gpuUsableGB);
   const servers = Math.ceil(cards / gpu.cardsPerServer);
   const utilization = round2(modelMemory.totalGB / (cards * gpuUsableGB));
+  const usesFP4 = precision.toUpperCase() === 'FP4';
 
   return {
     // 结果
@@ -100,10 +100,17 @@ export function calculateFromConfig(model, gpu, preset, precision) {
     precision: precision.toUpperCase(),
     architecture: model.architecture,
     attnArch: model.attnArch || 'standard',
+    notes: [
+      usesFP4 && `权重按${modelMemory.weightBasis}估算。KV Cache 基准精度为 ${modelMemory.kvPrecision}。`,
+      usesFP4 && !gpu.supportedPrecisions?.includes('FP4') && '该 SKU 的 FP4 为理论容量估算，部署需确认量化算子与硬件支持。',
+      model.multimodal && '按文本 SLA 估算。图像、音频和视频输入的额外显存随输入规格变化。',
+      model.estimateNote,
+      preset.scenario === 'training' && '微调档位按经验附加比例估算，训练显存需另行核验。',
+    ].filter(Boolean),
 
     // 诊断公式
     formula: [
-      `模型显存 = ${modelMemory.breakdown} = ${modelMemory.totalGB.toFixed(1)}GB`,
+      `模型显存 = ${modelMemory.breakdown} = ${modelMemory.totalGB.toFixed(2)}GB`,
       `单卡可用 = ${gpu.memoryGB}GB × ${gpu.driverEfficiency} × ${gpu.inferenceRatio} = ${gpuUsableGB.toFixed(1)}GB`,
       `卡数 = ceil(${modelMemory.totalGB.toFixed(1)} / ${gpuUsableGB.toFixed(1)}) = ${cards}`,
       `服务器 = ceil(${cards} / ${gpu.cardsPerServer}) = ${servers}`,
