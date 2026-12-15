@@ -33,13 +33,10 @@ export default function Calculator() {
           label="模型"
           value={modelId}
           onChange={setModelId}
-          items={options.models.map((model) => ({
-            ...model,
-            label: model.unavailableReason
-              ? `${model.displayName}（暂无卡数）`
-              : `${model.displayName}（${Number(model.paramsB.toFixed(2))}B）`,
+          items={options.models.map(({ id, company, displayName }) => ({
+            id,
+            displayName: `${company}-${displayName}`,
           }))}
-          displayKey="label"
         />
         <Selector
           label="SKU"

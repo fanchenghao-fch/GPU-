@@ -146,11 +146,14 @@ describe('SLA presets', () => {
 describe('模型目录', () => {
   const { models, gpus, presets, precisions } = getSelectOptions();
 
-  it('展示飞书导出型号及后续补充的 74 个唯一型号，并移除旧型号', () => {
-    assert.equal(models.length, 74);
-    assert.equal(new Set(models.map(({ id }) => id)).size, 74);
+  it('按最新飞书导出保留 35 个唯一型号，每个型号都记录厂商', () => {
+    assert.equal(models.length, 35);
+    assert.equal(new Set(models.map(({ id }) => id)).size, 35);
+    assert.ok(models.every(({ company }) => company && company.trim() === company));
+    assert.equal(getModelById('qwen3-omni-30b-a3b-instruct').company, '阿里巴巴');
+    assert.equal(getModelById('deepseek-v4.1-flash-1214').company, 'DeepSeek');
     for (const retired of [
-      'qwen3.5-0.8b', 'deepseek-r1-distill-llama-70b', 'deepseek-v4-pro', 'glm-5.2', 'minimax-m2.7',
+      'deepseek-v3.2', 'gpt-oss-20b', 'llama-3.3-70b-instruct', 'minimax-m2.5', 'edge0-145b',
     ]) {
       assert.throws(() => getModelById(retired), /未知模型/);
     }
@@ -159,7 +162,7 @@ describe('模型目录', () => {
   });
 
   it('保留无法可靠估算的条目，选择这些型号时不给出虚假卡数', () => {
-    for (const id of ['qwen4-max', 'glm-5.4', 'minimax-m4', 'edge0-145b', 'edge0-120b']) {
+    for (const id of ['qwen4-max', 'glm-5.4', 'minimax-m4']) {
       const model = getModelById(id);
       assert.ok(model.unavailableReason);
       assert.throws(() => calculate(id, 'n300', 'sla-1', 'FP4'), {
@@ -217,22 +220,22 @@ describe('模型目录', () => {
 
 describe('模型架构与缓存', () => {
   it('GQA 的 K 和 V 分开保存', () => {
-    const model = getModelById('llama-3.3-70b-instruct');
-    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), 2.5);
-    assert.equal(calcKVCache(model, 8192, 4, 'BF16'), 10);
+    const model = getModelById('hunyuan-a13b-instruct');
+    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), 1);
+    assert.equal(calcKVCache(model, 8192, 4, 'BF16'), 4);
   });
 
   it('滑窗层的缓存随上下文增长到窗口上限，之后只有全局层继续增长', () => {
-    const model = getModelById('gpt-oss-20b');
-    const perLayer = 2 * 8 * 64 * 2;
-    assert.equal(calcKVCache(model, 64, 1, 'BF16'), 24 * 64 * perLayer / GiB);
-    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), 12 * (8192 + 128) * perLayer / GiB);
-    assert.equal(calcKVCache(model, 16384, 1, 'BF16'), 12 * (16384 + 128) * perLayer / GiB);
+    const model = getModelById('step-5-preview');
+    const perLayer = 2 * 4 * 192 * 2;
+    assert.equal(calcKVCache(model, 64, 1, 'BF16'), 92 * 64 * perLayer / GiB);
+    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), (23 * 8192 + 69 * 512) * perLayer / GiB);
+    assert.equal(calcKVCache(model, 16384, 1, 'BF16'), (23 * 16384 + 69 * 512) * perLayer / GiB);
   });
 
-  it('MLA 只保存共同的隐向量和 RoPE 分量', () => {
-    const model = getModelById('deepseek-r1-0528');
-    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), 61 * (512 + 64) * 8192 * 2 / GiB);
+  it('稀疏 MLA 分别计入共同隐向量、RoPE 分量和索引', () => {
+    const model = getModelById('glm-5.3');
+    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), 78 * (512 + 64 + 128) * 8192 * 2 / GiB);
   });
 
   it('线性注意力的固定状态单列计入其他显存', () => {
@@ -244,11 +247,11 @@ describe('模型架构与缓存', () => {
     assert.equal(result.otherGB, round2(48 * statePerLayer * 20 / GiB));
   });
 
-  it('完全线性的 MiniMax-M2.5 没有随上下文增长的 KV Cache', () => {
-    const model = getModelById('minimax-m2.5');
+  it('只有固定循环状态的配置没有随上下文增长的 KV Cache', () => {
+    const model = { paramsB: 1, cacheGroups: [], recurrentStateBytes: GiB / 8 };
     assert.equal(calcKVCache(model, 8192, 20, 'BF16'), 0);
     assert.equal(calcKVCache(model, 131072, 20, 'BF16'), 0);
-    assert.ok(calcModelMemory(model, 'BF16', 8192, 20, 0).otherGB > 0);
+    assert.equal(calcModelMemory(model, 'BF16', 8192, 20, 0).otherGB, 2.5);
   });
 
   it('压缩历史、FP4 索引和滑窗分别计算', () => {
@@ -258,25 +261,10 @@ describe('模型架构与缓存', () => {
     assert.equal(calcKVCache(model, 8193, 1, 'FP8'), bytes / GiB);
   });
 
-  it('循环 Transformer 权重只加载一次，每次迭代的 KV 都要保留', () => {
-    const model = getModelById('inkling-2-mini');
-    assert.equal(model.cacheGroups.reduce((layers, group) => layers + group.layers, 0), 48);
-    const bytes = (8 * 8192 + 40 * 1024) * 2 * 8 * 128 * 2;
-    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), bytes / GiB);
-  });
-
   it('MSA 按实际稀疏层数保留独立的索引 Key', () => {
-    const base = getModelById('minimax-m3');
     const flash = getModelById('minimax-m3.1-flash');
-    const bytes = (60 * 1024 + 57 * 128) * 8192 * 2;
-    assert.equal(calcKVCache(base, 8192, 1, 'BF16'), bytes / GiB);
-    assert.equal(calcKVCache(flash, 8192, 1, 'BF16'), (bytes + 3 * 128 * 8192 * 2) / GiB);
-  });
-
-  it('Gemma 的共享尾部层复用前面的 KV Cache', () => {
-    const model = getModelById('gemma-4-e4b-it');
-    const bytes = (4 * 8192 * 512 + 20 * 512 * 256) * 2 * 2 * 2;
-    assert.equal(calcKVCache(model, 8192, 1, 'BF16'), bytes / GiB);
+    const bytes = 60 * (1024 + 128) * 8192 * 2;
+    assert.equal(calcKVCache(flash, 8192, 1, 'BF16'), bytes / GiB);
   });
 
   it('仍支持以传统配置对象计算 CLA、MLA 和线性混合架构', () => {
@@ -300,9 +288,9 @@ describe('FP4 口径', () => {
     assert.match(result.weightBasis, /标称/);
   });
 
-  it('gpt-oss 的 FP4 权重保留官方文件中的混合精度与缩放数据', () => {
-    const result = calculate('gpt-oss-20b', 'n300', 'sla-1', 'FP4');
-    assert.equal(result.modelMemoryGB.weightGB, round2(13_761_264_768 / GiB));
+  it('WeMM 的 FP4 权重保留官方文件中的混合精度与缩放数据', () => {
+    const result = calculate('wemm-video-35b-a3b', 'n300', 'sla-1', 'FP4');
+    assert.equal(result.modelMemoryGB.weightGB, round2(25_882_672_232 / GiB));
     assert.equal(result.modelMemoryGB.kvPrecision, 'BF16');
     assert.match(result.modelMemoryGB.weightBasis, /官方.*混合精度/);
     assert.ok(result.notes.some((note) => note.includes('理论容量估算')));
