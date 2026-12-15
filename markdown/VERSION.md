@@ -2,11 +2,11 @@
 
 ## 2026-12-15 版本更新
 
-本地模型库按飞书导出的「通用语言与多模态模型」重建。目录含 73 个型号，68 个可估算卡数。Qwen4-Max、GLM-5.4 和 MiniMax-M4 缺少公开可部署权重或完整规格，Edge0-145B 和 Edge0-120B 使用 SSD 专家流式加载，当前单纯按显存估算的公式不适用。这 5 个型号在下拉列表保留，并显示原因。
+模型库以飞书导出的「通用语言与多模态模型」为基础，并补入后续发布的 DeepSeek-V4.1-Flash-1214。目录含 74 个型号，69 个可估算卡数。Qwen4-Max、GLM-5.4 和 MiniMax-M4 缺少公开可部署权重或完整规格，Edge0-145B 和 Edge0-120B 使用 SSD 专家流式加载，当前单纯按显存估算的公式不适用。这 5 个型号在下拉列表保留，并显示原因。
 
 [模型配置](../calculator/constants/model-data.js)逐项记录发布方模型卡、配置及使用的 FP4 权重来源。参数量采用发布检查点的逻辑参数数目或厂商披露规模，口径记录在参数字段旁。检查点可能包含多模态组件及推测解码权重，容量口径可与型号中的标称规模不同。MoE 默认按全量权重驻留预估，激活参数量供参考。
 
-- FP4 使用已核验的发布权重文件时，保留混合精度权重及量化缩放数据。当前有 19 个型号符合这个口径。其他 FP4 估算按每参数 0.5 字节。各 GPU SKU 的 FP4 原生支持尚未确认，界面显示「FP4（理论估算）」。
+- FP4 使用已核验的发布权重文件时，保留混合精度权重及量化缩放数据。当前有 20 个型号符合这个口径。其他 FP4 估算按每参数 0.5 字节。各 GPU SKU 的 FP4 原生支持尚未确认，界面显示「FP4（理论估算）」。
 - FP4 估算中的 KV Cache 默认 BF16。官方资料指定缓存精度时采用对应配置。按注意力分组计算全局、滑窗、压缩缓存和索引。循环层按每次访问缓存，权重只计一次。线性注意力或 Mamba 的固定状态在可计算时计入其他显存。
 - SLA 上下文超过模型已核验上限时显示上限。多模态卡数按文本 SLA 估算，图像、音频及视频输入的额外开销取决于实际输入。
 - 本次发布目标为 Vercel 国际站。国内 COS 发布另行安排。
@@ -21,14 +21,14 @@ Qwen3.6-27B、Qwen3.6-35B-A3B、Qwen3.5-9B、Qwen3.5-4B、DeepSeek-V3.2、Kimi-K
 
 Qwen3.5-0.8B、Qwen3.5-2B、Qwen3.5-122B-A10B、Qwen3.5-397B-A17B、Qwen3-235B-A22B、DeepSeek-R1-Distill-Llama-8B、DeepSeek-R1-Distill-Qwen-14B、DeepSeek-R1-Distill-Qwen-14B-Dense、DeepSeek-R1-Distill-Qwen-32B、DeepSeek-R1-Distill-Llama-70B、DeepSeek-V4-Flash、DeepSeek-V4-Pro、GLM-4.5、GLM-4.5-Air、GLM-5.1、GLM-5.2、MiniMax-M1、MiniMax-M2.7、Kimi-K2.6、Hunyuan-A13B。
 
-**按表单新增或替换（64）**
+**新增或替换（65）**
 
 DeepSeek-V4-Flash、DeepSeek-V4-Pro 和 Hunyuan-A13B 改用表单指定的版本名，参数和公式按对应版本重新核对。
 
 | 厂商（表单原文） | 新增或替换的型号 |
 | --- | --- |
 | 阿里巴巴 | Qwen4-Max、Qwen3.8-2.4T-A95B、Qwen3.8-Flash-Next、Qwen3.8-27B、Qwen3-Coder-Next、Qwen3-VL-8B-Instruct |
-| DeepSeek | DeepSeek-V4.1-Flash-1017、DeepSeek-V4-Pro-0813、DeepSeek-V4-Flash-0731、DeepSeek-R1-0528 |
+| DeepSeek | DeepSeek-V4.1-Flash-1214、DeepSeek-V4.1-Flash-1017、DeepSeek-V4-Pro-0813、DeepSeek-V4-Flash-0731、DeepSeek-R1-0528 |
 | 智谱 | GLM-5.4、GLM-5.3、GLM-5.3-Flash、GLM-4.7-Flash |
 | 月之暗面 | Kimi-K3.1-Pro、Kimi-Linear-48B-A3B-Instruct |
 | MiniMax | MiniMax-M4、MiniMax-M3.1-Flash |

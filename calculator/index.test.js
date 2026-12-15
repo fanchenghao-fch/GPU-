@@ -146,9 +146,9 @@ describe('SLA presets', () => {
 describe('模型目录', () => {
   const { models, gpus, presets, precisions } = getSelectOptions();
 
-  it('展示飞书的 73 个唯一型号并移除旧型号', () => {
-    assert.equal(models.length, 73);
-    assert.equal(new Set(models.map(({ id }) => id)).size, 73);
+  it('展示飞书导出型号及后续补充的 74 个唯一型号，并移除旧型号', () => {
+    assert.equal(models.length, 74);
+    assert.equal(new Set(models.map(({ id }) => id)).size, 74);
     for (const retired of [
       'qwen3.5-0.8b', 'deepseek-r1-distill-llama-70b', 'deepseek-v4-pro', 'glm-5.2', 'minimax-m2.7',
     ]) {
@@ -312,6 +312,18 @@ describe('FP4 口径', () => {
     const result = calculate('deepseek-v4-pro-0813', 'c600-u', 'sla-1', 'FP4');
     assert.equal(result.modelMemoryGB.kvPrecision, 'FP8');
     assert.ok(result.modelMemoryGB.kvCacheGB > 0);
+  });
+
+  it('DeepSeek-V4.1-Flash-1214 使用自身的权重文件和与 1017 一致的 KV 配置', () => {
+    const current = getModelById('deepseek-v4.1-flash-1214');
+    const previous = getModelById('deepseek-v4.1-flash-1017');
+    const result = calculate(current.id, 'c600-u', 'sla-1', 'FP4');
+    assert.equal(current.fp4WeightBytes, 510_296_712_944);
+    assert.notEqual(current.fp4WeightBytes, previous.fp4WeightBytes);
+    assert.equal(result.modelMemoryGB.weightGB, round2(current.fp4WeightBytes / GiB));
+    assert.equal(result.modelMemoryGB.kvPrecision, 'FP4');
+    assert.equal(result.modelMemoryGB.kvCacheGB,
+      calculate(previous.id, 'c600-u', 'sla-1', 'FP4').modelMemoryGB.kvCacheGB);
   });
 
   it('MiniMax-M3.1-Flash 使用厂商披露的逻辑参数量及 NVFP4 检查点实测文件大小', () => {

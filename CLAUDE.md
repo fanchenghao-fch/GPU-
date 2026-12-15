@@ -17,7 +17,7 @@ React 18 · Vite 5 · Tailwind CSS 3 · Node.js 原生 test runner（ESM）。UI
 ```
 calculator/  计算引擎（纯 JS，零运行时依赖）
   index.js   主入口：calculate() / getSelectOptions()
-  constants/model-data.js   73 款目录条目（68 款可估算，来源随各型号记录）
+  constants/model-data.js   74 款目录条目（69 款可估算，来源随各型号记录）
   constants/gpu-data.js     4 款 GPU SKU
   constants/precision.js    8 种精度（含 FP4）
   presets/sla-presets.js    SLA 预设（5 推理 + 2 训练）
