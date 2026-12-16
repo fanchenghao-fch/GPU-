@@ -16,7 +16,7 @@
 import { getModelById, getAvailableModels } from './constants/model-data.js';
 import { getGPUById, getAvailableGPUs } from './constants/gpu-data.js';
 import { getPresetById, SLA_PRESETS } from './presets/sla-presets.js';
-import { BYTES_PER_PARAM } from './constants/precision.js';
+import { BYTES_PER_PARAM, THEORETICAL_PRECISIONS } from './constants/precision.js';
 import { calcModelMemory } from './formulas/model-memory.js';
 import { calcGPUUsableMemory } from './formulas/gpu-memory.js';
 
@@ -79,7 +79,9 @@ export function calculateFromConfig(model, gpu, preset, precision) {
   const cards = Math.ceil(modelMemory.totalGB / gpuUsableGB);
   const servers = Math.ceil(cards / gpu.cardsPerServer);
   const utilization = round2(modelMemory.totalGB / (cards * gpuUsableGB));
-  const usesFP4 = precision.toUpperCase() === 'FP4';
+  const normalizedPrecision = precision.toUpperCase();
+  const isTheoretical = THEORETICAL_PRECISIONS.includes(normalizedPrecision)
+    && !gpu.supportedPrecisions?.includes(normalizedPrecision);
 
   return {
     // 结果
@@ -97,12 +99,12 @@ export function calculateFromConfig(model, gpu, preset, precision) {
     modelName: model.displayName,
     gpuName: gpu.displayName,
     presetName: preset.displayName,
-    precision: precision.toUpperCase(),
+    precision: normalizedPrecision,
     architecture: model.architecture,
     attnArch: model.attnArch || 'standard',
     notes: [
-      usesFP4 && `权重按${modelMemory.weightBasis}估算。KV Cache 基准精度为 ${modelMemory.kvPrecision}。`,
-      usesFP4 && !gpu.supportedPrecisions?.includes('FP4') && '该 SKU 的 FP4 为理论容量估算，部署需确认量化算子与硬件支持。',
+      normalizedPrecision === 'FP4' && `权重按${modelMemory.weightBasis}估算。KV Cache 基准精度为 ${modelMemory.kvPrecision}。`,
+      isTheoretical && `该 SKU 的 ${normalizedPrecision} 为理论容量估算，实际部署需确认硬件和推理框架的支持情况。`,
       model.multimodal && '按文本 SLA 估算。图像、音频和视频输入的额外显存随输入规格变化。',
       model.estimateNote,
       preset.scenario === 'training' && '微调档位按经验附加比例估算，训练显存需另行核验。',

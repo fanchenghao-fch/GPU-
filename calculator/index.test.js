@@ -6,7 +6,7 @@ import { calcWeightMemory, calcKVCache, calcModelMemory } from './formulas/model
 import { calcGPUUsableMemory, calcDriverVisible, calcUsableMemory } from './formulas/gpu-memory.js';
 import { getModelById, getAvailableModels } from './constants/model-data.js';
 import { getGPUById } from './constants/gpu-data.js';
-import { bytesPerParam } from './constants/precision.js';
+import { bytesPerParam, THEORETICAL_PRECISIONS } from './constants/precision.js';
 import { getPresetById, getInferencePresets, getTrainingPresets } from './presets/sla-presets.js';
 
 const GiB = 1024 ** 3;
@@ -197,7 +197,7 @@ describe('模型目录', () => {
 
       for (const gpu of gpus) {
         for (const preset of presets) {
-          for (const precision of new Set([...gpu.supportedPrecisions, 'FP4'])) {
+          for (const precision of new Set([...gpu.supportedPrecisions, ...THEORETICAL_PRECISIONS])) {
             if (model.maxContext && preset.contextLen > model.maxContext) {
               assert.throws(() => calculate(model.id, gpu.id, preset.id, precision), /超过该模型/);
               continue;
@@ -277,7 +277,18 @@ describe('模型架构与缓存', () => {
   });
 });
 
-describe('FP4 口径', () => {
+describe('低精度估算', () => {
+  it('四种 SKU 均可计算 FP8，并根据 SKU 区分理论估算提示', () => {
+    const model = getModelById('qwen3.5-9b');
+    for (const gpu of getSelectOptions().gpus) {
+      const result = calculate(model.id, gpu.id, 'sla-1', 'fp8');
+      assert.equal(result.precision, 'FP8');
+      assert.equal(result.modelMemoryGB.weightGB, round2(model.paramsB * 1e9 / GiB));
+      assert.equal(result.modelMemoryGB.kvPrecision, 'FP8');
+      assert.equal(result.notes.some((note) => note.includes('FP8 为理论容量估算')), gpu.id !== 'c600-u');
+    }
+  });
+
   it('没有实配文件时，FP4 按每参数半字节估算，KV 使用 BF16', () => {
     assert.equal(bytesPerParam('fp4'), 0.5);
     const model = getModelById('qwen3.5-9b');

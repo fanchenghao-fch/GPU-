@@ -17,6 +17,8 @@ export const BYTES_PER_PARAM = {
   INT4: 0.5,  // 4位整数量化 — 极端压缩推理
 };
 
+export const THEORETICAL_PRECISIONS = ['FP8', 'FP4'];
+
 /**
  * 精度 → 推荐场景
  */

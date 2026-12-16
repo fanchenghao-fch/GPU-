@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { calculate, getSelectOptions } from '@calculator/index.js';
+import { THEORETICAL_PRECISIONS } from '@calculator/constants/precision.js';
 
 export function useCalculator() {
   const options = useMemo(() => getSelectOptions(), []);
@@ -17,8 +18,12 @@ export function useCalculator() {
   }, [options.gpus, gpuId]);
 
   const precisionOptions = supportedPrecisions.map((id) => ({ id, displayName: id }));
-  if (gpuId && !supportedPrecisions.includes('FP4')) {
-    precisionOptions.push({ id: 'FP4', displayName: 'FP4（理论估算）' });
+  if (gpuId) {
+    for (const id of THEORETICAL_PRECISIONS) {
+      if (!supportedPrecisions.includes(id)) {
+        precisionOptions.push({ id, displayName: `${id}（理论估算）` });
+      }
+    }
   }
 
   const [precision, setPrecision] = useState(supportedPrecisions[0] ?? '');
